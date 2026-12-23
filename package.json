@@ -1,0 +1,67 @@
+{
+  "name": "n8n-nodes-facturel",
+  "version": "0.1.0",
+  "description": "n8n nodes for Argentine electronic invoicing with ARCA (formerly AFIP): create invoices with CAE from Mercado Pago, Google Sheets or your store, using Facturel",
+  "license": "MIT",
+  "homepage": "https://facturel.com.ar",
+  "author": {
+    "name": "Facturel",
+    "email": "hola@facturel.com.ar"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/facturel/n8n-nodes-facturel.git"
+  },
+  "bugs": {
+    "url": "https://github.com/facturel/n8n-nodes-facturel/issues"
+  },
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "facturel",
+    "arca",
+    "afip",
+    "api arca",
+    "api afip",
+    "factura electronica",
+    "facturar mercado pago",
+    "mercado pago",
+    "argentina",
+    "e-invoicing",
+    "invoice"
+  ],
+  "scripts": {
+    "build": "n8n-node build",
+    "build:watch": "tsc --watch",
+    "dev": "n8n-node dev",
+    "lint": "n8n-node lint",
+    "lint:fix": "n8n-node lint --fix",
+    "test": "node --test test/unit.test.js",
+    "release": "n8n-node release",
+    "prepublishOnly": "n8n-node prerelease"
+  },
+  "files": [
+    "dist"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": [
+      "dist/credentials/FacturelApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/Facturel/Facturel.node.js",
+      "dist/nodes/FacturelTrigger/FacturelTrigger.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@n8n/node-cli": "^1.7.3",
+    "eslint": "9.39.4",
+    "prettier": "3.8.3",
+    "release-it": "21.2.0",
+    "typescript": "5.9.3"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}
