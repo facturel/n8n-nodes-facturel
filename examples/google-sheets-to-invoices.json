@@ -1,0 +1,341 @@
+{
+  "name": "Google Sheets rows to ARCA invoices (Facturel)",
+  "nodes": [
+    {
+      "id": "n1",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -320
+      ],
+      "parameters": {
+        "content": "## Invoice the rows of a spreadsheet\n\nColumns of the sheet: `Order`, `Customer`, `CUIT`, `Email`, `Description`, `Quantity`, `Price`, `Invoice`, `CAE`, `PDF`, `Result`.\n\n1. Choose your Google Sheets credential and your sheet in the three Google Sheets nodes.\n2. Choose your Facturel credential in **Create Invoice**.\n3. Run it by hand: nothing is issued and you see what would come out.\n4. Turn **Test Mode** off and activate the workflow.",
+        "width": 620,
+        "height": 280
+      }
+    },
+    {
+      "id": "n2",
+      "name": "Note 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        580,
+        -320
+      ],
+      "parameters": {
+        "content": "## How it avoids duplicates\n\nThe sale key is `sheet1-` and the `Order`, which must be different in each row. **If you use this workflow with another sheet, change `sheet1`** in *Create Invoice*. If the workflow stops halfway, run it again: the rows already issued return the same invoice.\n\nA row without `CUIT` or `Email` goes to *consumidor final*, without a name. A row that cannot be invoiced does not stop the rest: the reason is written in `Result`.",
+        "width": 480,
+        "height": 280
+      }
+    },
+    {
+      "id": "b1",
+      "name": "Every Hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b2",
+      "name": "Read Rows",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b3",
+      "name": "Not Invoiced Yet?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ String($json.Invoice ?? \"\") }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "c2",
+              "leftValue": "={{ String($json.Order ?? \"\") }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {},
+        "looseTypeValidation": true
+      }
+    },
+    {
+      "id": "b4",
+      "name": "Create Invoice",
+      "type": "n8n-nodes-facturel.facturel",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "resource": "invoice",
+        "operation": "create",
+        "testMode": true,
+        "saleKey": "=sheet1-{{ $json.Order }}",
+        "customerType": "={{ $json.CUIT ? 'cuit' : ($json.Email ? 'email' : 'finalConsumer') }}",
+        "cuit": "={{ $json.CUIT }}",
+        "legalName": "={{ $json.Customer }}",
+        "customerEmail": "={{ $json.Email }}",
+        "linesMode": "fields",
+        "lines": {
+          "line": [
+            {
+              "description": "={{ $json.Description }}",
+              "quantity": "={{ String($json.Quantity ?? '') === '' ? 1 : $json.Quantity }}",
+              "unitPrice": "={{ $json.Price }}"
+            }
+          ]
+        },
+        "pricesIncludeVat": true,
+        "options": {},
+        "email": "={{ $json.Email }}",
+        "customerName": "={{ $json.Customer }}"
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "b5",
+      "name": "Was It Issued?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        -100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.issued }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {},
+        "looseTypeValidation": true
+      }
+    },
+    {
+      "id": "b6",
+      "name": "Write Invoice",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1100,
+        -100
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "Order"
+          ],
+          "value": {
+            "Order": "={{ $('Not Invoiced Yet?').item.json.Order }}",
+            "Invoice": "={{ $json.number }}",
+            "CAE": "={{ $json.cae }}",
+            "PDF": "={{ $json.pdfUrl }}",
+            "Result": "={{ $json.message }}"
+          },
+          "schema": []
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b7",
+      "name": "Write Reason",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1100,
+        120
+      ],
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "Order"
+          ],
+          "value": {
+            "Order": "={{ $('Not Invoiced Yet?').item.json.Order }}",
+            "Result": "={{ [$json.error, $json.message].filter(Boolean).join('. ') }}"
+          },
+          "schema": []
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Every Hour": {
+      "main": [
+        [
+          {
+            "node": "Read Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Rows": {
+      "main": [
+        [
+          {
+            "node": "Not Invoiced Yet?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not Invoiced Yet?": {
+      "main": [
+        [
+          {
+            "node": "Create Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Invoice": {
+      "main": [
+        [
+          {
+            "node": "Was It Issued?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write Reason",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Was It Issued?": {
+      "main": [
+        [
+          {
+            "node": "Write Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write Reason",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

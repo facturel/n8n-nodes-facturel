@@ -1,0 +1,161 @@
+{
+  "name": "New ARCA invoices to Google Sheets, with an alert on rejection (Facturel)",
+  "nodes": [
+    {
+      "id": "n1",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -280
+      ],
+      "parameters": {
+        "content": "## Log every invoice and find out about rejections\n\nEvery invoice issued in Facturel, wherever it comes from (portal, WhatsApp, API or Mercado Pago), is added to a sheet. If ARCA rejects one, you get an email, because that sale is not invoiced.\n\nn8n must be reachable at a public https address. Choose your credentials, your sheet and the email addresses, and activate the workflow.",
+        "width": 640,
+        "height": 240
+      }
+    },
+    {
+      "id": "d1",
+      "name": "Facturel Trigger",
+      "type": "n8n-nodes-facturel.facturelTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "events": [
+          "comprobante.emitido",
+          "comprobante.rechazado"
+        ]
+      },
+      "webhookId": "facturel-events"
+    },
+    {
+      "id": "d2",
+      "name": "Was It Issued?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.event }}",
+              "rightValue": "issued",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {},
+        "looseTypeValidation": true
+      }
+    },
+    {
+      "id": "d3",
+      "name": "Add to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        -100
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "value": {
+            "Date": "={{ $json.date }}",
+            "Type": "={{ $json.type }}",
+            "Number": "={{ $json.number }}",
+            "Total": "={{ $json.total }}",
+            "CAE": "={{ $json.cae }}",
+            "Link": "={{ $json.viewUrl }}"
+          },
+          "schema": []
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "d4",
+      "name": "Send Alert",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        120
+      ],
+      "parameters": {
+        "fromEmail": "you@example.com",
+        "toEmail": "you@example.com",
+        "subject": "=ARCA rejected an invoice for ${{ $json.total }}",
+        "emailFormat": "text",
+        "text": "=That sale is not invoiced. Open Facturel, fix the data and issue it again.\n\nInvoice ID: {{ $json.id }}\nTotal: {{ $json.total }} {{ $json.currency }}\n\nhttps://facturel.com.ar/app.html",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Facturel Trigger": {
+      "main": [
+        [
+          {
+            "node": "Was It Issued?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Was It Issued?": {
+      "main": [
+        [
+          {
+            "node": "Add to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

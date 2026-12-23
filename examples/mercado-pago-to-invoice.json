@@ -1,0 +1,452 @@
+{
+  "name": "Mercado Pago payment to ARCA invoice (Facturel)",
+  "nodes": [
+    {
+      "id": "n1",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -440
+      ],
+      "parameters": {
+        "content": "## Mercado Pago payment → ARCA invoice\n\n1. In **Your Settings**, write the date from which to invoice and your Mercado Pago user ID. **Until both are filled in, nothing is invoiced.**\n2. In **Get Payment**, create a *Header Auth* credential: name `Authorization`, value `Bearer YOUR_MERCADO_PAGO_ACCESS_TOKEN`.\n3. In **Create Invoice**, choose your Facturel credential, and in the two **Email** nodes, your SMTP credential and addresses.\n4. In Mercado Pago (Your integrations > Webhooks), add the production URL of the first node for the **Payments** event.\n5. Activate the workflow, check a few simulated results, and then turn **Test Mode** off.",
+        "width": 520,
+        "height": 300
+      }
+    },
+    {
+      "id": "n2",
+      "name": "Note 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        480,
+        -440
+      ],
+      "parameters": {
+        "content": "## Before you turn Test Mode off\n\n**If Facturel, Mercado Libre or your online store already invoices these sales, do not use this workflow**: the same sale would come out twice, because each path has its own key.\n\nOnly approved online payments (`regular_payment`) in pesos that you received are invoiced. Transfers, test payments, your own purchases, payments with a refund and payments before your start date are skipped: invoice those by hand if needed.\n\nThe payment is always read from Mercado Pago, so an invented one is ignored. The sale key is `mp-<payment id>`: a repeated notification returns the same invoice.\n\n**If you invoice a payment by hand, a later notification of that payment can invoice it again**: check it in Facturel.",
+        "width": 560,
+        "height": 400
+      }
+    },
+    {
+      "id": "a1",
+      "name": "Mercado Pago Notification",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mercado-pago-facturel",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "mercado-pago-facturel"
+    },
+    {
+      "id": "a0",
+      "name": "Your Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "startDate",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "s2",
+              "name": "mercadoPagoUserId",
+              "type": "string",
+              "value": ""
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "notesInFlow": true,
+      "notes": "startDate: yyyy-mm-dd"
+    },
+    {
+      "id": "a2",
+      "name": "Is a Payment?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.body.type ?? $json.query.type ?? $json.query.topic }}",
+              "rightValue": "payment",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "c2",
+              "leftValue": "={{ String($json.body.data?.id ?? $json.query['data.id'] ?? $json.query.id ?? '') }}",
+              "rightValue": "^[0-9]{1,20}$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {},
+        "looseTypeValidation": true
+      }
+    },
+    {
+      "id": "a3",
+      "name": "Get Payment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "url": "=https://api.mercadopago.com/v1/payments/{{ $json.body.data?.id ?? $json.query['data.id'] ?? $json.query.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "maxTries": 3,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "a4",
+      "name": "Approved Sale?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "approved",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.currency_id }}",
+              "rightValue": "ARS",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "c3",
+              "leftValue": "={{ $json.live_mode }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "c4",
+              "leftValue": "={{ $json.operation_type }}",
+              "rightValue": "regular_payment",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "c5",
+              "leftValue": "={{ $json.transaction_amount }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            },
+            {
+              "id": "c6",
+              "leftValue": "={{ Number($json.transaction_amount_refunded ?? 0) }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "c7",
+              "leftValue": "={{ !!$('Your Settings').item.json.mercadoPagoUserId && String($json.collector_id ?? '') === String($('Your Settings').item.json.mercadoPagoUserId).trim() && String($json.payer?.id ?? '') !== String($json.collector_id) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "c8",
+              "leftValue": "={{ /^\\d{4}-\\d{2}-\\d{2}$/.test(String($('Your Settings').item.json.startDate).trim()) && !!$json.date_approved && new Date($json.date_approved) >= new Date(String($('Your Settings').item.json.startDate).trim() + 'T00:00:00-03:00') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {},
+        "looseTypeValidation": true
+      }
+    },
+    {
+      "id": "a5",
+      "name": "Create Invoice",
+      "type": "n8n-nodes-facturel.facturel",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "resource": "invoice",
+        "operation": "create",
+        "testMode": true,
+        "saleKey": "=mp-{{ $json.id }}",
+        "customerType": "finalConsumer",
+        "linesMode": "fields",
+        "lines": {
+          "line": [
+            {
+              "description": "={{ $json.description || 'Sale' }}",
+              "quantity": 1,
+              "unitPrice": "={{ $json.transaction_amount }}"
+            }
+          ]
+        },
+        "pricesIncludeVat": true,
+        "options": {
+          "alreadyPaidWith": "mercadopago"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "a6",
+      "name": "Email: Not Invoiced",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1540,
+        120
+      ],
+      "parameters": {
+        "fromEmail": "you@example.com",
+        "toEmail": "you@example.com",
+        "subject": "=Mercado Pago payment {{ $('Get Payment').item.json.id }} needs your attention",
+        "emailFormat": "text",
+        "text": "=Payment {{ $('Get Payment').item.json.id }} for ${{ $('Get Payment').item.json.transaction_amount }} did not end with an ARCA invoice in this run. Read the reason before you invoice it by hand:\n\n{{ $json.error ?? $json.status }}\n{{ $json.message }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "a7",
+      "name": "Went Well?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        -60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ ['issued', 'simulated'].includes($json.status) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {},
+        "looseTypeValidation": true
+      }
+    },
+    {
+      "id": "a8",
+      "name": "Email: Payment Not Read",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        200
+      ],
+      "parameters": {
+        "fromEmail": "you@example.com",
+        "toEmail": "you@example.com",
+        "subject": "A Mercado Pago payment could not be read",
+        "emailFormat": "text",
+        "text": "=n8n received a notification of payment {{ $('Is a Payment?').item.json.body.data?.id ?? $('Is a Payment?').item.json.query['data.id'] ?? $('Is a Payment?').item.json.query.id }} but could not read it from Mercado Pago, so this workflow did nothing with it.\n\nIt may already be invoiced from an earlier notification: look for it in Facturel first. If it is a sale and it is not there, invoice it from Facturel.\n\nIf this happens with every payment, check your Mercado Pago credential.",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Mercado Pago Notification": {
+      "main": [
+        [
+          {
+            "node": "Your Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is a Payment?": {
+      "main": [
+        [
+          {
+            "node": "Get Payment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Payment": {
+      "main": [
+        [
+          {
+            "node": "Approved Sale?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email: Payment Not Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved Sale?": {
+      "main": [
+        [
+          {
+            "node": "Create Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Your Settings": {
+      "main": [
+        [
+          {
+            "node": "Is a Payment?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Invoice": {
+      "main": [
+        [
+          {
+            "node": "Went Well?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email: Not Invoiced",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Went Well?": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Email: Not Invoiced",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
