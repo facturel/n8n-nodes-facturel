@@ -1,0 +1,11 @@
+{
+	"node": "n8n-nodes-facturel.facturelTrigger",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Finance & Accounting", "Sales"],
+	"resources": {
+		"credentialDocumentation": [{ "url": "https://github.com/facturel/n8n-nodes-facturel#credentials" }],
+		"primaryDocumentation": [{ "url": "https://github.com/facturel/n8n-nodes-facturel#readme" }]
+	},
+	"alias": ["ARCA", "AFIP", "CAE", "CUIT", "Factura", "Factura Electronica", "Facturacion", "Facturar", "Monotributo", "Argentina", "Invoice", "Mercado Pago"]
+}
