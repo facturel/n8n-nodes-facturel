@@ -8,12 +8,12 @@
       "typeVersion": 1,
       "position": [
         -80,
-        -320
+        -420
       ],
       "parameters": {
-        "content": "## Invoice the rows of a spreadsheet\n\nColumns of the sheet: `Order`, `Customer`, `CUIT`, `Email`, `Description`, `Quantity`, `Price`, `Invoice`, `CAE`, `PDF`, `Result`.\n\n1. Choose your Google Sheets credential and your sheet in the three Google Sheets nodes.\n2. Choose your Facturel credential in **Create Invoice**.\n3. Run it by hand: nothing is issued and you see what would come out.\n4. Turn **Test Mode** off and activate the workflow.",
+        "content": "## Invoice the rows of a spreadsheet\n\nColumns of the sheet: `Order`, `Customer`, `CUIT`, `Email`, `Description`, `Quantity`, `Price`, `Invoice`, `CAE`, `PDF`, `Result`.\n\n1. Choose your Google Sheets credential and your sheet in the three Google Sheets nodes.\n2. Choose your Facturel credential in **Create Invoice**.\n3. Run it by hand: nothing is issued and you see what would come out.\n4. Turn **Test Mode** off and activate the workflow.\n\nEvery row with an `Order` and no `Invoice` is invoiced, old sales included. `Price` is per unit, with VAT. `Email` needs a `Customer` name. Facturel emails the invoice.",
         "width": 620,
-        "height": 280
+        "height": 380
       }
     },
     {
@@ -23,12 +23,12 @@
       "typeVersion": 1,
       "position": [
         580,
-        -320
+        -420
       ],
       "parameters": {
-        "content": "## How it avoids duplicates\n\nThe sale key is `sheet1-` and the `Order`, which must be different in each row. **If you use this workflow with another sheet, change `sheet1`** in *Create Invoice*. If the workflow stops halfway, run it again: the rows already issued return the same invoice.\n\nA row without `CUIT` or `Email` goes to *consumidor final*, without a name. A row that cannot be invoiced does not stop the rest: the reason is written in `Result`.",
+        "content": "## How it avoids duplicates\n\nThe sale key is `sheet1-` and the `Order`, which must be different in each row. **If you use this workflow with another sheet, change `sheet1`** in *Create Invoice*. If the workflow stops halfway, the next automatic run returns the same invoice for the rows already issued. Rows that share an `Order` are not invoiced.\n\nA row without `CUIT` or `Email` goes to *consumidor final*, without a name. A row that cannot be invoiced does not stop the rest: the reason is written in `Result`.",
         "width": 480,
-        "height": 280
+        "height": 380
       }
     },
     {
@@ -132,7 +132,7 @@
         "resource": "invoice",
         "operation": "create",
         "testMode": true,
-        "saleKey": "=sheet1-{{ $json.Order }}",
+        "saleKey": "={{ $('Read Rows').all().filter(r => String(r.json.Order ?? '').trim() === String($json.Order).trim()).length > 1 ? '' : 'sheet1-' + $json.Order }}",
         "customerType": "={{ $json.CUIT ? 'cuit' : ($json.Email ? 'email' : 'finalConsumer') }}",
         "cuit": "={{ $json.CUIT }}",
         "legalName": "={{ $json.Customer }}",
@@ -255,7 +255,7 @@
           ],
           "value": {
             "Order": "={{ $('Not Invoiced Yet?').item.json.Order }}",
-            "Result": "={{ [$json.error, $json.message].filter(Boolean).join('. ') }}"
+            "Result": "={{ $json.error === 'Sale Key is empty' ? 'This Order is in more than one row, so nothing was issued now. If they are different sales, give the newest row its own Order. If it is the same sale, delete the extra row.' : [$json.error, $json.message].filter(Boolean).join('. ') }}"
           },
           "schema": []
         },
