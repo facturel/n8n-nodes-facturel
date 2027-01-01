@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- README: installation from the n8n nodes panel, now that the package is verified by n8n. No code changes.
+
 ## 0.1.1
 
 - Published from GitHub Actions with npm provenance. No changes in the nodes.

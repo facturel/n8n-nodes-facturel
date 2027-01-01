@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-facturel",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "n8n nodes for Argentine electronic invoicing with ARCA (formerly AFIP): create invoices with CAE from Mercado Pago, Google Sheets or your store, using Facturel",
   "license": "MIT",
   "homepage": "https://facturel.com.ar",
