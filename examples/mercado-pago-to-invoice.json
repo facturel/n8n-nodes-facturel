@@ -26,7 +26,7 @@
         -440
       ],
       "parameters": {
-        "content": "## Before you turn Test Mode off\n\n**If Facturel, Mercado Libre or your online store already invoices these sales, do not use this workflow**: the same sale would come out twice, because each path has its own key.\n\nOnly approved online payments (`regular_payment`) in pesos that you received are invoiced. Transfers, test payments, your own purchases, payments with a refund and payments before your start date are skipped: invoice those by hand if needed.\n\nThe payment is always read from Mercado Pago, so an invented one is ignored. The sale key is `mp-<payment id>`: a repeated notification returns the same invoice.\n\n**If you invoice a payment by hand, a later notification of that payment can invoice it again**: check it in Facturel.",
+        "content": "## Before you turn Test Mode off\n\n**If Facturel, Mercado Libre or your online store already invoices these sales, do not use this workflow**: the same sale would come out twice, because each path has its own key.\n\nOnly approved payments (`regular_payment`: link, checkout or QR) in pesos that you received are invoiced. Transfers, subscriptions, Point sales, test payments, your own purchases, payments with a refund and payments before your start date are skipped: invoice those by hand if needed.\n\nThe payment is always read from Mercado Pago, so an invented one is ignored. The sale key is `mp-<payment id>`: a repeated notification returns the same invoice.\n\n**If you invoice a payment by hand, a later notification of that payment can invoice it again**: check it in Facturel.",
         "width": 560,
         "height": 400
       }
@@ -263,7 +263,7 @@
         "lines": {
           "line": [
             {
-              "description": "={{ $json.description || 'Sale' }}",
+              "description": "={{ String($json.description ?? '').trim() || 'Venta online' }}",
               "quantity": 1,
               "unitPrice": "={{ $json.transaction_amount }}"
             }
