@@ -11,9 +11,9 @@ n8n nodes for **Argentine electronic invoicing with ARCA (formerly AFIP)**. Turn
 
 ## Installation
 
-In n8n, go to **Settings > Community nodes > Install** and enter `n8n-nodes-facturel`. See the [n8n installation guide](https://docs.n8n.io/integrations/community-nodes/installation/) for other ways.
+This node is verified by n8n and works on n8n Cloud and self-hosted n8n. In the editor, open the nodes panel, search for **Facturel**, pick it under **More from the community** and select **Install**. Only the instance owner or an admin can install nodes.
 
-On a self-hosted n8n 3, installing nodes that n8n has not verified is off by default. Until this node is verified, start n8n with `N8N_UNVERIFIED_PACKAGES_ENABLED=true` to install it.
+See the [n8n installation guide](https://docs.n8n.io/integrations/community-nodes/installation/) for other ways.
 
 ## Credentials
 
