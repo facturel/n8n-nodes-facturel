@@ -52,7 +52,7 @@ Download a file and import it in n8n with **Import from file**. They come with T
 
 | Workflow | What it does |
 | --- | --- |
-| [Mercado Pago payment to ARCA invoice](examples/mercado-pago-to-invoice.json) | Approved online payments become invoices, from the date you choose. Transfers, your own purchases and payments with a refund are skipped |
+| [Mercado Pago payment to ARCA invoice](examples/mercado-pago-to-invoice.json) | Approved payments (link, checkout or QR) become invoices, from the date you choose. Transfers, subscriptions, Point sales, your own purchases and payments with a refund are skipped |
 | [Google Sheets rows to ARCA invoices](examples/google-sheets-to-invoices.json) | Invoices the pending rows and writes back the number, the CAE and the PDF link |
 | [New invoices to Google Sheets, with an alert on rejection](examples/invoice-events-to-sheets-and-email.json) | Keeps a log of every invoice and emails you when Facturel records a rejection by ARCA |
 
